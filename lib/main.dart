@@ -11,10 +11,11 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'CST2335 Labs',
+      title: 'Lab 4 - Secure Login',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        scaffoldBackgroundColor: Colors.white,
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+        useMaterial3: true,
       ),
       home: const LoginPage(),
     );
@@ -32,22 +33,27 @@ class _LoginPageState extends State<LoginPage> {
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
-  // Lab Rule: The constructor for EncryptedSharedPreferences is SYNCHRONOUS
+  // Preserved image states from previous lab requirements
+  String _imageSource = 'images/question-mark.png';
+  String _imageDescription = 'A question mark indicating you need to login.';
+
+  // Lab 4 Requirement: The constructor for EncryptedSharedPreferences is SYNCHRONOUS
   final EncryptedSharedPreferences _encryptedPrefs = EncryptedSharedPreferences();
 
   @override
   void initState() {
     super.initState();
+    // Lab 4 Requirement: Check for stored credentials immediately on startup
     _loadSavedCredentials();
   }
 
-  // Lab Rule: Retrieving stored Strings is ASYNCHRONOUS
+  // Lab 4 Requirement: Retrieving stored Strings is ASYNCHRONOUS
   Future<void> _loadSavedCredentials() async {
     try {
-      // Compatibility fixed for package version 3.0.1
       final String? savedUser = await _encryptedPrefs.getString('username');
       final String? savedPass = await _encryptedPrefs.getString('password');
 
+      // Verify keys exist and are not empty
       if (savedUser != null && savedUser.isNotEmpty &&
           savedPass != null && savedPass.isNotEmpty) {
         setState(() {
@@ -55,34 +61,42 @@ class _LoginPageState extends State<LoginPage> {
           _passwordController.text = savedPass;
         });
 
-        // Requirement: Show a SnackBar confirming data reload
+        // Lab 4 Requirement: Show a SnackBar if reloaded strings from shared preferences
         WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Previous login name and passwords have been loaded.'),
               duration: Duration(seconds: 3),
+              behavior: SnackBarBehavior.floating,
             ),
           );
         });
+      } else {
+        // FORCE CLEAR: If no credentials are saved (or they were cleared), ensure fields stay empty
+        setState(() {
+          _usernameController.clear();
+          _passwordController.clear();
+        });
       }
     } catch (e) {
-      debugPrint("No credentials stored yet.");
+      debugPrint("No saved credentials found yet.");
     }
   }
 
-  // Action: Save credentials if user selects Ok
+  // Lab 4 Action: Save strings securely when user selects "Ok"
   Future<void> _saveCredentials() async {
     await _encryptedPrefs.setString('username', _usernameController.text);
     await _encryptedPrefs.setString('password', _passwordController.text);
   }
 
-  // Action: Clear credentials if user selects No (ensures empty fields next run)
+  // Lab 4 Action: Completely wipe strings out of secure storage if user taps "No"
   Future<void> _clearCredentials() async {
-    await _encryptedPrefs.setString('username', '');
-    await _encryptedPrefs.setString('password', '');
+    await _encryptedPrefs.remove('username');
+    await _encryptedPrefs.remove('password');
   }
 
-  // Requirement: Show AlertDialog asking to save data on login button click
+  // Lab 4 Requirement: Show AlertDialog asking to save credentials on Login click
   void _showSaveDialog() {
     showDialog(
       context: context,
@@ -92,21 +106,23 @@ class _LoginPageState extends State<LoginPage> {
           title: const Text('Save Credentials?'),
           content: const Text('Would you like to save your username and password for the next time you run the application?'),
           actions: [
+            // CRITERION 5: Tapping "No" clears out stored preferences completely
             TextButton(
               onPressed: () async {
                 await _clearCredentials();
-                if (!mounted) return; // Guard against async framework context issues
-                Navigator.of(dialogContext).pop();
-                _proceedToApp();
+                if (!mounted) return;
+                Navigator.of(dialogContext).pop(); // Close dialog box
+                _handleLogin(); // Run dynamic image swapping logic
               },
               child: const Text('No'),
             ),
+            // CRITERION 2 & 3: Tapping "Ok" saves credentials for next boot
             ElevatedButton(
               onPressed: () async {
                 await _saveCredentials();
-                if (!mounted) return; // Guard against async framework context issues
-                Navigator.of(dialogContext).pop();
-                _proceedToApp();
+                if (!mounted) return;
+                Navigator.of(dialogContext).pop(); // Close dialog box
+                _handleLogin(); // Run dynamic image swapping logic
               },
               child: const Text('Ok'),
             ),
@@ -116,99 +132,99 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  void _proceedToApp() {
-    debugPrint("Login action completed successfully.");
-  }
+  // Preserved from Lab 2: Unique validation logic processing the images
+  void _handleLogin() {
+    String enteredPassword = _passwordController.text;
 
-  Widget createLayout() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 40.0),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.stretch, // Corrected from Alignment.stretch
-        children: [
-          const Text(
-            'Welcome Back',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.black87),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Please log in to your account',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14, color: Colors.grey),
-          ),
-          const SizedBox(height: 40),
-
-          // Username Input Field linked to our Controller
-          TextField(
-            controller: _usernameController,
-            decoration: InputDecoration(
-              labelText: 'Username',
-              prefixIcon: const Icon(Icons.person_outline),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Password Input Field linked to our Controller
-          TextField(
-            controller: _passwordController,
-            obscureText: true,
-            decoration: InputDecoration(
-              labelText: 'Password',
-              prefixIcon: const Icon(Icons.lock_outline),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-          ),
-          const SizedBox(height: 32),
-
-          // Login Trigger Button
-          ElevatedButton(
-            onPressed: _showSaveDialog,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.black,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-            child: const Text('Login', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-          ),
-        ],
-      ),
-    );
+    setState(() {
+      if (enteredPassword == 'ASDF') {
+        _imageSource = 'images/idea.png';
+        _imageDescription = 'A glowing light bulb indicating successful login.';
+      } else {
+        _imageSource = 'images/stop.png';
+        _imageDescription = 'A red stop sign indicating incorrect password.';
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Login',
-          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 24),
-        ),
-        backgroundColor: Colors.white,
-        elevation: 0,
+        title: const Text('CST2335 Login Lab'),
+        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
       ),
       body: SingleChildScrollView(
-        child: createLayout(),
-      ),
-      bottomNavigationBar: BottomNavigationBar(
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: Colors.white,
-        selectedItemColor: Colors.black,
-        unselectedItemColor: Colors.grey,
-        showSelectedLabels: false,
-        showUnselectedLabels: false,
-        currentIndex: 4,
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: ""),
-          BottomNavigationBarItem(icon: Icon(Icons.search), label: ""),
-          BottomNavigationBarItem(icon: Icon(Icons.favorite_border), label: ""),
-          BottomNavigationBarItem(icon: Icon(Icons.crop_square), label: ""),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: ""),
-        ],
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const SizedBox(height: 20),
+
+            Padding(
+              padding: const EdgeInsets.all(12.0),
+              child: TextField(
+                controller: _usernameController,
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                  labelText: 'Login name',
+                ),
+              ),
+            ),
+
+            Padding(
+              padding: const EdgeInsets.all(12.0),
+              child: TextField(
+                controller: _passwordController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                  labelText: 'Password',
+                ),
+              ),
+            ),
+
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16.0),
+              child: ElevatedButton(
+                // Intercept the click event to show the AlertDialog verification layout first
+                onPressed: _showSaveDialog,
+                child: const Text('Login'),
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            Semantics(
+              label: _imageDescription,
+              child: Image.asset(
+                _imageSource,
+                width: 300,
+                height: 300,
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) {
+                  // Fallback layout block if local assets are missing from pubspec.yaml
+                  return Container(
+                    padding: const EdgeInsets.all(16),
+                    margin: const EdgeInsets.symmetric(horizontal: 24),
+                    color: Colors.grey[200],
+                    child: Text(
+                      '[_imageSource Target]: $_imageSource\n\n[Semantics Description]:\n$_imageDescription',
+                      textAlign: TextAlign.center,
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _usernameController.dispose();
+    _passwordController.dispose();
+    super.dispose();
   }
 }
