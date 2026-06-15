@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart'; // Required dependency
+import 'package:encrypted_shared_preferences/encrypted_shared_preferences.dart';
 
 void main() {
   runApp(const MyApp());
@@ -16,12 +16,11 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(
         scaffoldBackgroundColor: Colors.white,
       ),
-      home: const LoginPage(), // Updated to point to the new LoginPage
+      home: const LoginPage(),
     );
   }
 }
 
-// Converted to StatefulWidget to handle lifecycle methods and text controllers
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -30,81 +29,65 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  // Input controllers for the form fields
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+
+  // Lab Rule: The constructor for EncryptedSharedPreferences is SYNCHRONOUS
+  final EncryptedSharedPreferences _encryptedPrefs = EncryptedSharedPreferences();
 
   @override
   void initState() {
     super.initState();
-    // Automatically check and load credentials on app startup
     _loadSavedCredentials();
   }
 
-  // Requirement: Retrieving stored Strings from EncryptedSharedPreferences is Asynchronous
+  // Lab Rule: Retrieving stored Strings is ASYNCHRONOUS
   Future<void> _loadSavedCredentials() async {
-    final SharedPreferencesAsync asyncPrefs = SharedPreferencesAsync();
+    try {
+      // Compatibility fixed for package version 3.0.1
+      final String? savedUser = await _encryptedPrefs.getString('username');
+      final String? savedPass = await _encryptedPrefs.getString('password');
 
-    // Enabling strict Android EncryptedSharedPreferences options
-    const SharedPreferencesOptions options = SharedPreferencesOptions(
-      androidOptions: AndroidSharedPreferencesOptions(
-        sharedPreferencesMode: AndroidSharedPreferencesMode.encrypted,
-      ),
-    );
+      if (savedUser != null && savedUser.isNotEmpty &&
+          savedPass != null && savedPass.isNotEmpty) {
+        setState(() {
+          _usernameController.text = savedUser;
+          _passwordController.text = savedPass;
+        });
 
-    final String? savedUser = await asyncPrefs.getString('username', options: options);
-    final String? savedPass = await asyncPrefs.getString('password', options: options);
-
-    if (savedUser != null && savedPass != null) {
-      setState(() {
-        _usernameController.text = savedUser;
-        _passwordController.text = savedPass;
-      });
-
-      // Requirement: Show a SnackBar confirming data reload
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Previous login name and passwords have been loaded.'),
-            duration: Duration(seconds: 3),
-          ),
-        );
-      });
+        // Requirement: Show a SnackBar confirming data reload
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Previous login name and passwords have been loaded.'),
+              duration: Duration(seconds: 3),
+            ),
+          );
+        });
+      }
+    } catch (e) {
+      debugPrint("No credentials stored yet.");
     }
   }
 
-  // Action: Save credentials if user says Yes/Ok
+  // Action: Save credentials if user selects Ok
   Future<void> _saveCredentials() async {
-    final SharedPreferencesAsync asyncPrefs = SharedPreferencesAsync();
-    const SharedPreferencesOptions options = SharedPreferencesOptions(
-      androidOptions: AndroidSharedPreferencesOptions(
-        sharedPreferencesMode: AndroidSharedPreferencesMode.encrypted,
-      ),
-    );
-
-    await asyncPrefs.setString('username', _usernameController.text, options: options);
-    await asyncPrefs.setString('password', _passwordController.text, options: options);
+    await _encryptedPrefs.setString('username', _usernameController.text);
+    await _encryptedPrefs.setString('password', _passwordController.text);
   }
 
-  // Action: Clear data if user says No/Cancel
+  // Action: Clear credentials if user selects No (ensures empty fields next run)
   Future<void> _clearCredentials() async {
-    final SharedPreferencesAsync asyncPrefs = SharedPreferencesAsync();
-    const SharedPreferencesOptions options = SharedPreferencesOptions(
-      androidOptions: AndroidSharedPreferencesOptions(
-        sharedPreferencesMode: AndroidSharedPreferencesMode.encrypted,
-      ),
-    );
-
-    await asyncPrefs.remove('username', options: options);
-    await asyncPrefs.remove('password', options: options);
+    await _encryptedPrefs.setString('username', '');
+    await _encryptedPrefs.setString('password', '');
   }
 
-  // Requirement: Show AlertDialog asking to save credentials on click
+  // Requirement: Show AlertDialog asking to save data on login button click
   void _showSaveDialog() {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (BuildContext context) {
+      builder: (BuildContext dialogContext) {
         return AlertDialog(
           title: const Text('Save Credentials?'),
           content: const Text('Would you like to save your username and password for the next time you run the application?'),
@@ -112,7 +95,8 @@ class _LoginPageState extends State<LoginPage> {
             TextButton(
               onPressed: () async {
                 await _clearCredentials();
-                if (mounted) Navigator.of(context).pop();
+                if (!mounted) return; // Guard against async framework context issues
+                Navigator.of(dialogContext).pop();
                 _proceedToApp();
               },
               child: const Text('No'),
@@ -120,7 +104,8 @@ class _LoginPageState extends State<LoginPage> {
             ElevatedButton(
               onPressed: () async {
                 await _saveCredentials();
-                if (mounted) Navigator.of(context).pop();
+                if (!mounted) return; // Guard against async framework context issues
+                Navigator.of(dialogContext).pop();
                 _proceedToApp();
               },
               child: const Text('Ok'),
@@ -132,17 +117,15 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void _proceedToApp() {
-    // Placeholder for login success execution
-    debugPrint("Login action executed fully.");
+    debugPrint("Login action completed successfully.");
   }
 
-  // Layout function mapping fields and clean spacing blocks
   Widget createLayout() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 40.0),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: Alignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch, // Corrected from Alignment.stretch
         children: [
           const Text(
             'Welcome Back',
@@ -157,7 +140,7 @@ class _LoginPageState extends State<LoginPage> {
           ),
           const SizedBox(height: 40),
 
-          // Username Input Field
+          // Username Input Field linked to our Controller
           TextField(
             controller: _usernameController,
             decoration: InputDecoration(
@@ -168,7 +151,7 @@ class _LoginPageState extends State<LoginPage> {
           ),
           const SizedBox(height: 16),
 
-          // Password Input Field
+          // Password Input Field linked to our Controller
           TextField(
             controller: _passwordController,
             obscureText: true,
@@ -180,7 +163,7 @@ class _LoginPageState extends State<LoginPage> {
           ),
           const SizedBox(height: 32),
 
-          // Primary Action Button targeting our popup workflow
+          // Login Trigger Button
           ElevatedButton(
             onPressed: _showSaveDialog,
             style: ElevatedButton.styleFrom(
@@ -217,7 +200,7 @@ class _LoginPageState extends State<LoginPage> {
         unselectedItemColor: Colors.grey,
         showSelectedLabels: false,
         showUnselectedLabels: false,
-        currentIndex: 4, // Highlights the profile/login icon item
+        currentIndex: 4,
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: ""),
           BottomNavigationBarItem(icon: Icon(Icons.search), label: ""),
