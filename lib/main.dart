@@ -37,17 +37,17 @@ class _LoginPageState extends State<LoginPage> {
   String _imageSource = 'images/question-mark.png';
   String _imageDescription = 'A question mark indicating you need to login.';
 
-  // Lab 4 Requirement: The constructor for EncryptedSharedPreferences is SYNCHRONOUS
+  // The constructor for EncryptedSharedPreferences is SYNCHRONOUS
   final EncryptedSharedPreferences _encryptedPrefs = EncryptedSharedPreferences();
 
   @override
   void initState() {
     super.initState();
-    // Lab 4 Requirement: Check for stored credentials immediately on startup
+    //  Check for stored credentials immediately on startup
     _loadSavedCredentials();
   }
 
-  // Lab 4 Requirement: Retrieving stored Strings is ASYNCHRONOUS
+  // Retrieving stored Strings is ASYNCHRONOUS
   Future<void> _loadSavedCredentials() async {
     try {
       final String? savedUser = await _encryptedPrefs.getString('username');
@@ -61,7 +61,7 @@ class _LoginPageState extends State<LoginPage> {
           _passwordController.text = savedPass;
         });
 
-        // Lab 4 Requirement: Show a SnackBar if reloaded strings from shared preferences
+        // Show a SnackBar if reloaded strings from shared preferences
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
@@ -84,19 +84,19 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  // Lab 4 Action: Save strings securely when user selects "Ok"
+  // Save strings securely when user selects "Ok"
   Future<void> _saveCredentials() async {
     await _encryptedPrefs.setString('username', _usernameController.text);
     await _encryptedPrefs.setString('password', _passwordController.text);
   }
 
-  // Lab 4 Action: Completely wipe strings out of secure storage if user taps "No"
+  // Completely wipe strings out of secure storage if user taps "No"
   Future<void> _clearCredentials() async {
     await _encryptedPrefs.remove('username');
     await _encryptedPrefs.remove('password');
   }
 
-  // Lab 4 Requirement: Show AlertDialog asking to save credentials on Login click
+  // Show AlertDialog asking to save credentials on Login click
   void _showSaveDialog() {
     showDialog(
       context: context,
@@ -106,7 +106,7 @@ class _LoginPageState extends State<LoginPage> {
           title: const Text('Save Credentials?'),
           content: const Text('Would you like to save your username and password for the next time you run the application?'),
           actions: [
-            // CRITERION 5: Tapping "No" clears out stored preferences completely
+            // Tapping "No" clears out stored preferences completely
             TextButton(
               onPressed: () async {
                 await _clearCredentials();
@@ -116,7 +116,7 @@ class _LoginPageState extends State<LoginPage> {
               },
               child: const Text('No'),
             ),
-            // CRITERION 2 & 3: Tapping "Ok" saves credentials for next boot
+            // Tapping "Ok" saves credentials for next boot
             ElevatedButton(
               onPressed: () async {
                 await _saveCredentials();
