@@ -6,9 +6,6 @@ void main() {
   runApp(const MyApp());
 }
 
-/// ==========================================
-/// DATA REPOSITORY LAYER
-/// ==========================================
 class ProfileRepository {
   final EncryptedSharedPreferences _encryptedPrefs = EncryptedSharedPreferences();
 
@@ -60,9 +57,6 @@ class ProfileRepository {
   }
 }
 
-/// ==========================================
-/// MAIN APP ENTRY
-/// ==========================================
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
@@ -80,9 +74,7 @@ class MyApp extends StatelessWidget {
   }
 }
 
-/// ==========================================
-/// PAGE 1: LOGIN PAGE
-/// ==========================================
+
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -272,9 +264,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 }
 
-/// ==========================================
-/// PAGE 2: PROFILE PAGE
-/// ==========================================
+
 class ProfilePage extends StatefulWidget {
   final String loginName;
   const ProfilePage({super.key, required this.loginName});
