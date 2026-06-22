@@ -64,7 +64,7 @@ class _LoginPageState extends State<LoginPage> {
         // Lab 4 Requirement: Show a SnackBar if reloaded strings from shared preferences
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
-          ScaffoldflMessenger.of(context).showSnackBar(
+          ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Previous login name and passwords have been loaded.'),
               duration: Duration(seconds: 3),
